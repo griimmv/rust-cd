@@ -36,11 +36,19 @@ Triggered by pushing a tag (`v1.0.0`). Four sequential jobs:
 | `docker` | version | Build and push image to `ghcr.io/<repo>` |
 | `github-release` | all | Create GitHub Release with binaries + changelog |
 
+## Docker / docker compose
+
+- The release pipeline pushes the image to `ghcr.io/<your-repo>:latest` (also `v{major}.{minor}` tags on releases). On the server: `docker compose pull && docker compose up -d`.
+- For local dev while using the prebuilt image: `docker compose up -d` (uses the `image:` tag). To build from source instead: `docker compose up -d --build`.
+- Persistent state (SQLite, uploads, etc.) belongs under `/app/data` — the compose file mounts a named `app-data` volume there, owned by the non-root app user.
+- Environment vars (`RUST_LOG`, `CONFIG_PATH`, …) are set directly in `docker-compose.yml`'s `environment:` block — no `.env` file needed. Create `config.toml` per your app (the compose mounts `./config.toml` read-only). For webhooks, set up `ngrok http 8080` yourself and put the public HTTPS URL in your app config — compose doesn't handle tunnels.
+
 ## Things to customize
 
 | File | What to change |
 |---|---|
 | `.github/workflows/release.yml` | `BINARY_NAME` env var |
+| `docker-compose.yml` | `ghcr.io/<your-user>/<your-app>` image path, `container_name`, exposed port, extra volumes |
 | `Dockerfile` | `BINARY_NAME` build arg, base image, exposed port |
 | `cliff.toml` | Changelog categories and commit parsers |
 | `.github/workflows/ci.yml` | Remove the `fmt` job if you don't use rustfmt |
